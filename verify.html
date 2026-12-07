@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Verify a certificate | UniZy Squad</title>
+<meta name="description" content="Check that a UniZy Squad certificate is genuine.">
+<link rel="icon" href="/images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<style>
+/* Styles for this page only. The rest comes from /css/style.css. */
+.verify-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-top:24px}
+.verify-field{display:flex;flex-direction:column;gap:6px;flex:1 1 240px}
+.verify-field label{font-weight:700;font-size:15px}
+.verify-field input{box-sizing:border-box;min-height:48px;padding:12px 14px;border:1.5px solid var(--line,#C9D0E3);border-radius:12px;background:transparent;color:inherit;font-family:inherit;font-size:18px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.verify-field input:focus-visible{outline:3px solid #52B1FF;outline-offset:2px}
+.verify-form button.btn{min-height:48px;border:0;cursor:pointer;font-family:inherit}
+.verify-form button.btn:disabled{opacity:.6;cursor:wait}
+.verify-hint{margin:8px 0 0;font-size:14px}
+.verify-result{margin-top:28px}
+.result-card{border:1.5px solid var(--line,#C9D0E3);border-radius:16px;padding:20px 22px}
+.result-status{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;font-weight:800;line-height:1.3}
+.result-status svg{width:24px;height:24px;flex:none}
+.result-card.is-valid .result-status{color:#0B7A3E}
+.result-card.is-revoked .result-status{color:#B42318}
+.result-text{margin:10px 0 0}
+.result-list{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px;margin:18px 0 0}
+.result-list dt{font-weight:700}
+.result-list dd{margin:0}
+.verify-note{margin-top:32px;font-size:14px}
+@media (max-width:520px){
+  .result-list{grid-template-columns:minmax(0,1fr);gap:2px}
+  .result-list dd{margin-bottom:12px}
+}
+@media (prefers-color-scheme:dark){
+  .result-card.is-valid .result-status{color:#6EE7A8}
+  .result-card.is-revoked .result-status{color:#FF8A80}
+}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="UniZy Squad home"><span class="brand-logo" aria-hidden="true"></span></a>
+    <a class="site-link" href="https://unizy.app" target="_blank" rel="noopener">unizy.app<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></a>
+  </div>
+</header>
+<main>
+  <div class="wrap doc">
+    <div class="page-head">
+      <h1>Verify a certificate</h1>
+      <p>Enter the credential ID from a UniZy Squad certificate to check that it’s genuine.</p>
+    </div>
+
+    <form class="verify-form" id="verify-form" novalidate>
+      <div class="verify-field">
+        <label for="credential-id">Credential ID</label>
+        <input id="credential-id" name="id" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" aria-describedby="credential-hint">
+      </div>
+      <button class="btn btn-yellow" type="submit" id="verify-button">Check certificate</button>
+    </form>
+    <p class="verify-hint" id="credential-hint">It’s 8 letters and numbers, printed at the bottom of the certificate.</p>
+
+    <div class="verify-result" id="verify-result" aria-live="polite"></div>
+
+    <p class="verify-note">UniZy Squad certificates are issued by UniZy Ltd, company no. 16709049. Records are shown with the member’s permission. To ask for a record to be removed, email <a href="mailto:support@unizy.app">support@unizy.app</a>.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  // Paste your Worker's address here, from the Cloudflare dashboard.
+  var LOOKUP_URL = "https://squad-verify.YOUR-SUBDOMAIN.workers.dev";
+
+  // Same rules as the Worker: 8 characters from Crockford's Base32 alphabet.
+  var ID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{8}$/;
+
+  var form = document.getElementById("verify-form");
+  var input = document.getElementById("credential-id");
+  var button = document.getElementById("verify-button");
+  var result = document.getElementById("verify-result");
+
+  // Accept lower case, a missing dash, and O, I or L typed by mistake for 0 or 1.
+  function normalise(raw) {
+    return String(raw).toUpperCase().replace(/[\s-]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  }
+
+  // Show IDs as two groups of four, like 7KQ2-9XMB.
+  function display(id) {
+    return id.slice(0, 4) + "-" + id.slice(4);
+  }
+
+  // Turn 2027-03-31 into 31 March 2027. Anything else is shown as written.
+  function formatDate(value) {
+    if (!value) return "";
+    var date = new Date(value + "T00:00:00Z");
+    if (isNaN(date)) return String(value);
+    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
+  }
+
+  // Record text is always added with textContent, never as HTML.
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  var ICONS = {
+    valid: ["M8 12.5l2.5 2.5L16 9.5"],
+    revoked: ["M9 9l6 6", "M15 9l-6 6"],
+    problem: ["M12 8v5", "M12 16h.01"]
+  };
+
+  function icon(kind) {
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    var circle = document.createElementNS(NS, "circle");
+    circle.setAttribute("cx", "12");
+    circle.setAttribute("cy", "12");
+    circle.setAttribute("r", "9");
+    svg.appendChild(circle);
+    ICONS[kind].forEach(function (d) {
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
+  function card(kind, title, text) {
+    var box = el("div", "result-card is-" + kind);
+    var heading = el("h2", "result-status");
+    heading.appendChild(icon(kind));
+    heading.appendChild(document.createTextNode(title));
+    box.appendChild(heading);
+    if (text) box.appendChild(el("p", "result-text", text));
+    return box;
+  }
+
+  function showMessage(kind, title, text) {
+    result.replaceChildren(card(kind, title, text));
+  }
+
+  function addRow(list, label, value) {
+    if (value === undefined || value === null || value === "") return;
+    list.appendChild(el("dt", "", label));
+    list.appendChild(el("dd", "", String(value)));
+  }
+
+  function showRecord(id, record) {
+    var box = card("valid", "Valid certificate", "This certificate was issued by UniZy Ltd and matches our records.");
+    var list = el("dl", "result-list");
+    addRow(list, "Name", record.name);
+    addRow(list, "University", record.university);
+    addRow(list, "Certificate", record.certificate);
+    addRow(list, "Achievement", record.achievement);
+    addRow(list, "Period", record.period);
+    addRow(list, "Issued", formatDate(record.issued));
+    addRow(list, "Credential ID", display(id));
+    box.appendChild(list);
+    result.replaceChildren(box);
+  }
+
+  async function check(raw, updateAddress) {
+    var id = normalise(raw);
+
+    if (!ID_PATTERN.test(id)) {
+      showMessage("problem", "That doesn’t look like a credential ID", "Credential IDs are 8 letters and numbers, shown as two groups of four. Check it’s typed exactly as it appears on the certificate.");
+      return;
+    }
+
+    if (LOOKUP_URL.indexOf("YOUR-SUBDOMAIN") !== -1) {
+      showMessage("problem", "Verification isn’t connected yet", "This page still needs the lookup address added.");
+      return;
+    }
+
+    input.value = display(id);
+    if (updateAddress) history.replaceState(null, "", "?id=" + display(id));
+    button.disabled = true;
+    result.replaceChildren(el("p", "result-text", "Checking…"));
+
+    try {
+      var response = await fetch(LOOKUP_URL + "?id=" + encodeURIComponent(id));
+      var data = await response.json();
+
+      if (data.found && data.record && data.record.status === "revoked") {
+        showMessage("revoked", "This certificate has been revoked", "UniZy has withdrawn the certificate with ID " + display(id) + ", so it is no longer valid.");
+      } else if (data.found && data.record) {
+        showRecord(id, data.record);
+      } else if (response.status === 404) {
+        showMessage("problem", "No certificate found", "We couldn’t find a certificate with the ID " + display(id) + ". Check it’s typed exactly as it appears on the certificate.");
+      } else {
+        throw new Error("Unexpected response");
+      }
+    } catch (err) {
+      showMessage("problem", "We couldn’t check right now", "Please try again in a few minutes.");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    check(input.value, true);
+  });
+
+  // A link like squad.unizy.app/verify?id=7KQ2-9XMB checks that ID straight away.
+  var fromLink = new URLSearchParams(window.location.search).get("id");
+  if (fromLink) {
+    input.value = fromLink;
+    check(fromLink, false);
+  }
+})();
+</script>
+</body>
+</html>
