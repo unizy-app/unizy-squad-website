@@ -22,15 +22,15 @@
 .verify-hint{margin:8px 0 0;font-size:14px}
 .verify-result{margin-top:28px}
 .result-card{border:1.5px solid var(--line,#C9D0E3);border-radius:16px;padding:20px 22px}
-.result-status{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;font-weight:800;line-height:1.3}
-.result-status svg{width:24px;height:24px;flex:none}
+.result-card .result-status{display:flex;align-items:center;gap:10px;margin:0;font-size:20px;font-weight:800;line-height:1.3}
+.result-card .result-status svg{width:24px;height:24px;flex:none}
 .result-card.is-valid .result-status{color:#0B7A3E}
 .result-card.is-revoked .result-status{color:#B42318}
 .result-text{margin:10px 0 0}
 .result-list{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 20px;margin:18px 0 0}
 .result-list dt{font-weight:700}
 .result-list dd{margin:0}
-.verify-note{margin-top:32px;font-size:14px}
+.doc .verify-note{margin:40px 0 0;font-size:14px}
 @media (max-width:520px){
   .result-list{grid-template-columns:minmax(0,1fr);gap:2px}
   .result-list dd{margin-bottom:12px}
@@ -77,8 +77,8 @@
 
 <script>
 (function () {
-  // Paste your Worker's address here, from the Cloudflare dashboard.
-  var LOOKUP_URL = "https://squad-certificate-verify.raspy-truth-7fac.workers.dev";
+  // The Cloudflare Worker that looks up certificate records.
+  var LOOKUP_URL = "https://squad-certificate-verify.raspy-truth-7fac.workers.dev/";
 
   // Same rules as the Worker: 8 characters from Crockford's Base32 alphabet.
   var ID_PATTERN = /^[0-9A-HJKMNP-TV-Z]{8}$/;
@@ -182,11 +182,6 @@
 
     if (!ID_PATTERN.test(id)) {
       showMessage("problem", "That doesn’t look like a credential ID", "Credential IDs are 8 letters and numbers, shown as two groups of four. Check it’s typed exactly as it appears on the certificate.");
-      return;
-    }
-
-    if (LOOKUP_URL.indexOf("YOUR-SUBDOMAIN") !== -1) {
-      showMessage("problem", "Verification isn’t connected yet", "This page still needs the lookup address added.");
       return;
     }
 
