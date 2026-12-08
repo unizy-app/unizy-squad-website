@@ -1,0 +1,67 @@
+/* UniZy Squad: milestone rewards section.
+   Uses the colour variables already defined in style.css. */
+.milestones .ms-head p{margin:12px 0 0;max-width:56ch;color:var(--muted)}
+.ms-body{display:grid;gap:40px;margin-top:32px;align-items:start}
+.ms-ladder{position:relative}
+.ms-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px;position:relative;z-index:1}
+.ms-track{position:absolute;left:17px;top:11px;bottom:20px;width:6px;border-radius:3px;background:var(--line)}
+.ms-fill{position:absolute;left:0;right:0;top:0;height:var(--fill,100%);border-radius:3px;background:linear-gradient(to bottom,var(--royal),var(--light))}
+.ms-fill::after{content:"";display:none;position:absolute;left:50%;bottom:-7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 4px rgba(255,239,65,.3)}
+.ms-start{display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:center;height:22px;color:var(--muted);font-weight:700;font-size:14px}
+.ms-start::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--royal);justify-self:center;box-shadow:0 0 0 4px var(--bg)}
+.ms-item{display:grid;grid-template-columns:40px 1fr;gap:16px;align-items:start}
+.ms-node{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;background:var(--royal);color:#FFFFFF;box-shadow:0 0 0 4px var(--bg);transition:background .35s,color .35s,box-shadow .35s}
+.ms-item[data-step="3"] .ms-node{background:var(--yellow);color:#000263}
+.ms-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 16px 14px;transition:opacity .45s,transform .45s}
+.ms-goal{display:inline-block;margin:0 0 6px;padding:4px 10px;border-radius:999px;background:var(--chip);color:var(--chip-text);font-size:13px;font-weight:700;line-height:1.4}
+.ms-card h3{margin:0;font-size:17px}
+.ms-card p.ms-desc{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.5;max-width:48ch}
+.ms-li{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.ms-li-label{margin:0 0 8px;font-size:12px;font-weight:700;color:var(--muted)}
+.ms-note{margin:24px 0 0;color:var(--muted);font-size:14px}
+.ms-profile{display:none}
+.mp-card{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.mp-cover{height:64px;background:var(--gradient)}
+.mp-id{padding:0 20px 16px}
+.mp-avatar{width:64px;height:64px;border-radius:50%;margin-top:-32px;background:var(--chip);color:var(--chip-text);display:grid;place-items:center;box-shadow:0 0 0 4px var(--surface)}
+.mp-avatar svg{width:32px;height:32px}
+.mp-name{margin:10px 0 0;font-weight:800;font-size:18px;line-height:1.3}
+.mp-headline{margin:2px 0 0;color:var(--muted);font-size:14px}
+.mp-sec{padding:14px 20px;border-top:1px solid var(--line)}
+.mp-label{margin:0 0 8px;font-size:13px;font-weight:700;color:var(--muted)}
+.mp-locked{display:none;margin:0;min-height:44px;padding:11px 12px;border:1.5px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px;line-height:1.4}
+.mp-content{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;min-height:44px}
+.mp-icon{width:36px;height:36px;border-radius:10px;background:var(--chip);color:var(--chip-text);display:grid;place-items:center}
+.mp-icon svg{width:20px;height:20px}
+.mp-title{margin:0;font-weight:700;font-size:15px;line-height:1.35}
+.mp-sub{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
+@media (min-width:860px){
+  .ms-body{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px}
+  .ms-list{gap:40px}
+  .ms-ladder{padding-bottom:120px}
+  .ms-profile{display:block;position:sticky;top:calc(var(--hdr,64px) + 24px)}
+  .ms-li{display:none}
+}
+.ms-animated .ms-fill::after{display:block}
+.ms-animated .ms-item:not(.is-on) .ms-card{opacity:.35;transform:translateY(6px)}
+.ms-animated .ms-item:not(.is-on) .ms-node{background:var(--surface);color:var(--muted);box-shadow:0 0 0 4px var(--bg),inset 0 0 0 2px var(--line)}
+.ms-animated [data-unlock]:not(.is-on) .mp-locked{display:block}
+.ms-animated [data-unlock]:not(.is-on) .mp-content{display:none}
+.ms-animated [data-unlock].is-on .mp-content{animation:mpIn .45s ease both}
+@keyframes mpIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ms-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.ms-tags .ms-goal{margin:0}
+.ms-top{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:var(--yellow);color:#000263;font-size:13px;font-weight:800;line-height:1.4}
+.ms-top svg{width:14px;height:14px}
+.ms-item[data-step="3"] .ms-card{background:linear-gradient(160deg,#000263 0%,#0128AF 100%);border-color:transparent;color:#FFFFFF;padding:16px 18px 18px;box-shadow:0 0 0 2px var(--yellow),0 12px 30px rgba(0,2,99,.22)}
+.ms-item[data-step="3"] .ms-card h3{color:#FFFFFF;font-size:19px}
+.ms-item[data-step="3"] .ms-card p.ms-desc{color:#DCEBFF}
+.ms-item[data-step="3"] .ms-goal{background:rgba(255,255,255,.14);color:#FFFFFF}
+.ms-item[data-step="3"] .ms-li{border-top-color:rgba(255,255,255,.2)}
+.ms-item[data-step="3"] .ms-li-label{color:#DCEBFF}
+.ms-item[data-step="3"] .mp-locked{border-color:rgba(255,255,255,.35);color:#DCEBFF}
+.ms-item[data-step="3"] .mp-icon{background:rgba(255,255,255,.14);color:#FFFFFF}
+.ms-item[data-step="3"] .mp-title{color:#FFFFFF}
+.ms-item[data-step="3"] .mp-sub{color:#DCEBFF}
+.ms-animated .ms-item[data-step="3"]:not(.is-on) .ms-card{opacity:.6}
+.mp-sec[data-unlock="3"]{box-shadow:inset 4px 0 0 var(--yellow)}
