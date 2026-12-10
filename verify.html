@@ -182,10 +182,10 @@
     addRow(list, "Period", record.period);
     addRow(list, "Issued", formatDate(record.issued));
     addRow(list, "Credential ID", display(id));
+    var type = window.UniZyCertificate && window.UniZyCertificate.typeFor(record.certificate);
+    if (type) showCertificate(id, record, type, box);
     box.appendChild(list);
     result.replaceChildren(box);
-    var type = window.UniZyCertificate && window.UniZyCertificate.typeFor(record.certificate);
-    if (type) showCertificate(id, record, type);
   }
 
   // Pre-filled "Add to LinkedIn" link for the Licenses and certifications section.
@@ -205,7 +205,7 @@
     return "https://www.linkedin.com/profile/add?" + params.toString();
   }
 
-  function showCertificate(id, record, type) {
+  function showCertificate(id, record, type, parent) {
     var box = el("div", "cert-wrap");
     var canvas = document.createElement("canvas");
     canvas.className = "cert-canvas";
@@ -225,7 +225,7 @@
     box.appendChild(canvas);
     box.appendChild(actions);
     box.appendChild(status);
-    result.appendChild(box);
+    parent.appendChild(box);
 
     var verifyUrl = "https://squad.unizy.app/verify?id=" + display(id);
     var data = {
