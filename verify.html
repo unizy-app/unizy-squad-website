@@ -8,7 +8,7 @@
 <link rel="icon" href="/images/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/css/style.css">
 <style>
 /* Styles for this page only. The rest comes from /css/style.css. */
@@ -39,6 +39,13 @@
   .result-card.is-valid .result-status{color:#6EE7A8}
   .result-card.is-revoked .result-status{color:#FF8A80}
 }
+.cert-wrap{margin-top:20px}
+.cert-canvas{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line,#C9D0E3);background:#FBFBFB}
+.cert-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.cert-actions .btn{min-height:48px;border:0;cursor:pointer;font-family:inherit;text-decoration:none}
+.cert-actions .btn:disabled{opacity:.6;cursor:wait}
+.cert-actions .cert-secondary{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px var(--line,#C9D0E3)}
+.doc .cert-status{margin:10px 0 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -75,6 +82,8 @@
   </div>
 </main>
 
+<script src="/js/qrcode.js"></script>
+<script src="/js/certificate.js"></script>
 <script>
 (function () {
   // The Cloudflare Worker that looks up certificate records.
@@ -175,6 +184,77 @@
     addRow(list, "Credential ID", display(id));
     box.appendChild(list);
     result.replaceChildren(box);
+    var type = window.UniZyCertificate && window.UniZyCertificate.typeFor(record.certificate);
+    if (type) showCertificate(id, record, type);
+  }
+
+  // Pre-filled "Add to LinkedIn" link for the Licenses and certifications section.
+  function linkedInUrl(id, record) {
+    var params = new URLSearchParams({
+      startTask: "CERTIFICATION_NAME",
+      name: record.certificate || "UniZy Squad certificate",
+      organizationName: "UniZy Ltd",
+      certUrl: "https://squad.unizy.app/verify?id=" + display(id),
+      certId: display(id)
+    });
+    var date = /^(\d{4})-(\d{2})/.exec(record.issued || "");
+    if (date) {
+      params.set("issueYear", date[1]);
+      params.set("issueMonth", String(Number(date[2])));
+    }
+    return "https://www.linkedin.com/profile/add?" + params.toString();
+  }
+
+  function showCertificate(id, record, type) {
+    var box = el("div", "cert-wrap");
+    var canvas = document.createElement("canvas");
+    canvas.className = "cert-canvas";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", (record.certificate || "Certificate") + " awarded to " + (record.name || "this member"));
+    var actions = el("div", "cert-actions");
+    var download = el("button", "btn btn-yellow", "Download PDF");
+    download.type = "button";
+    download.disabled = true;
+    var linkedin = el("a", "btn cert-secondary", "Add to LinkedIn");
+    linkedin.href = linkedInUrl(id, record);
+    linkedin.target = "_blank";
+    linkedin.rel = "noopener";
+    var status = el("p", "cert-status", "");
+    actions.appendChild(download);
+    actions.appendChild(linkedin);
+    box.appendChild(canvas);
+    box.appendChild(actions);
+    box.appendChild(status);
+    result.appendChild(box);
+
+    var verifyUrl = "https://squad.unizy.app/verify?id=" + display(id);
+    var data = {
+      type: type,
+      name: record.name || "",
+      period: record.period || "",
+      issued: formatDate(record.issued),
+      id: display(id),
+      verifyUrl: verifyUrl
+    };
+
+    window.UniZyCertificate.render(canvas, data).then(function (link) {
+      download.disabled = false;
+      download.addEventListener("click", function () {
+        download.disabled = true;
+        download.textContent = "Preparing your PDF…";
+        status.textContent = "";
+        window.UniZyCertificate.downloadPdf(canvas, link, verifyUrl, "UniZy-Squad-certificate-" + display(id) + ".pdf")
+          .catch(function () {
+            status.textContent = "The PDF couldn’t be created just now. Please try again in a moment.";
+          })
+          .then(function () {
+            download.disabled = false;
+            download.textContent = "Download PDF";
+          });
+      });
+    }).catch(function () {
+      box.replaceChildren(el("p", "result-text", "The certificate couldn’t be shown right now, but the record above is valid. Please try again later to view or download it."));
+    });
   }
 
   async function check(raw, updateAddress) {
